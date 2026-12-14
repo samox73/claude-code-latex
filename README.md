@@ -88,7 +88,7 @@ The math note is about 200 tokens, and the line giving the next number, sent wit
 
 ## Limits
 
-- **No inline math.** An image takes up whole cells and can't sit inside a line of text, so `$…$` stays as text. The note asks Claude not to write it.
+- **Inline math is Unicode text, not a picture.** `$…$` and `\(…\)` in prose are written as Unicode (`$N_k=N_e$` → `Nₖ = Nₑ`, `$C_{ij\tilde\nu}$` → `C_(ijν̃)`), since the prose is drawn by Claude Code's Markdown renderer, which can't hold a picture inside a line. The note still asks Claude to put anything with structure in a display block.
 - **One colour.** `\color` is ignored and everything is drawn in the theme's ink.
 - **Size per message.** Claude Code accepts at most 2 MiB of image data per drawn message. A large equation is about 20 KB as PNG, so this rarely matters. Equations past the limit show as `latex` code blocks.
 - **Numbers start when the mod does.** Rows stored before the mod counted them (a session begun without it, or with a version before 0.2) are drawn unnumbered, and X counts only the prompts the mod saw. One number per display block: the lines of an `align` aren't numbered separately.
@@ -105,7 +105,7 @@ Four LaTeX mods were listed on [mods.aidojo.si](https://mods.aidojo.si) in Octob
 | Draws in | terminal (kitty, Ghostty) | terminal (kitty, Ghostty) | terminal (macOS) | terminal (Ghostty, kitty) | desktop app's Code tab |
 | Renderer | MathJax 3 + its own rasterizer, in the mod | MathJax 4 in the mod + the `resvg` binary | `tectonic` + `pdftocairo` + `sips` | MathJax 4 + resvg-js in a `node` process | MathJax 3 in the mod (vector `Svg`) |
 | You install | nothing | `resvg` | tectonic, poppler (Homebrew) | Node.js ≥ 18 | nothing for math; TeX for diagrams |
-| Inline math | no | no | no | yes | yes |
+| Inline math | Unicode text | no | no | yes | yes |
 | Other terminals | Unicode text | TeX source (it stays above the images anyway) | tmux via its bridge script | Unicode text | — |
 | Bare `align` etc. | yes | no | no | no | yes |
 | Math replaces the source | yes | no: pictures go under the reply | yes | yes | yes |

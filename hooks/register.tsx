@@ -4,7 +4,7 @@ import type { EngineInterface, Register, RenderInput } from 'claude-code'
 import { tex2svg } from './mathjax/mathjax-entry.js'
 import { encodePng } from './png'
 import { rasterize, viewBox } from './raster'
-import { texToUnicode } from './vendor/latex-inline/unicode'
+import { texToUnicode, unicodeMath } from './vendor/latex-inline/unicode'
 
 // Rendered pixels per terminal cell. The terminal scales a picture to fit its
 // cell box keeping its aspect, so a picture drawn for the wrong cell aspect is
@@ -56,7 +56,7 @@ export function split(text: string): Piece[] {
 }
 
 const MATH_PROMPT = `# Math rendering
-This terminal renders display math. When an equation should be shown (not handed over as LaTeX source to copy), write it as display math on its own lines, outside any code fence: $$ … $$ (or \\[ … \\], or a bare \\begin{equation|align|gather|multline} environment). Backslashes inside these blocks reach the renderer unchanged, so any TeX spacing or escape works there. Never write inline math: no $ … $, \\( … \\), or LaTeX commands inside prose, since they show as raw source. Any formula, even a short one, goes in its own display block. In running text, name a single symbol or index in plain Unicode (τ, Σ, ω_q, N_q) and put anything with structure (fractions, sums, sub/superscript combinations, operators) in a display block after the sentence.
+This terminal renders display math. When an equation should be shown (not handed over as LaTeX source to copy), write it as display math on its own lines, outside any code fence: $$ … $$ (or \\[ … \\], or a bare \\begin{equation|align|gather|multline} environment). Backslashes inside these blocks reach the renderer unchanged, so any TeX spacing or escape works there. Never write inline math: no $ … $, \\( … \\), or LaTeX commands inside prose, since they are only flattened to Unicode text, not typeset. Any formula, even a short one, goes in its own display block. In running text, name a single symbol or index in plain Unicode (τ, Σ, ω_q, N_q) and put anything with structure (fractions, sums, sub/superscript combinations, operators) in a display block after the sentence.
 
 Each display block is drawn with a number (X.Y) at its right: X counts the user's prompts, Y the display blocks you wrote since prompt X, in order and across tool calls (a block inside a code fence is not drawn, so not counted). A note with each prompt gives the next number. The user refers to equations by these numbers; refer to them the same way, as "(3.2)" in prose, and never write a number or \\tag inside a block yourself.`
 
@@ -177,9 +177,11 @@ function probe(a: number, rgb: [number, number, number]) {
 // replaces the row's text; null when the text has none, so the engine's own
 // row stands. (Top level: the sandbox passes `$` to such functions only.)
 function column($: EngineInterface, e: RenderInput<'AssistantMessage' | 'CommandOutput', 'terminal'>, text: string, { images, rgb }: Look, cellH: number, scale: number, { n }: Held) {
-  if (!/\$\$|\\\[|\\begin\{/.test(text)) return null
-  const pieces = split(text)
-  if (!pieces.some(p => 'tex' in p)) return null
+  if (!/\$|\\[[(]|\\begin\{/.test(text)) return null
+  // inline math ($…$, \(…\)) can't be a picture inside a line of Markdown: written as Unicode text
+  // ponytail: text, not pictures; a wrapping row of words and Images (as latex-inline draws) if this reads too rough
+  const pieces = split(text).map(p => ('md' in p ? { md: unicodeMath(p.md) } : p))
+  if (pieces.every(p => 'md' in p && p.md === text)) return null // nothing to draw: the engine's own row stands
   const { Box, Text, Markdown, Image } = $.ui.resolve(e)
   const maxColumns = Math.max(10, (e.viewport?.columns ?? 80) - 6 - LABEL_W)
   let budget = MAX_BYTES

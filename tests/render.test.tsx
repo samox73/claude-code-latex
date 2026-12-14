@@ -38,6 +38,17 @@ test('an assistant reply with $$ draws an Image; a TeX error falls back to sourc
   await ui.unmount()
 })
 
+test('inline math is written as Unicode text; prices and code spans are left alone', async ($, on) => {
+  terminal(on, { TERM: 'xterm-kitty' })
+  const mount = (text: string) => $.ui.mount({ plugin: 'tex-display', surface: 'terminal', component: 'AssistantMessage', props: { text, isFirstOfReply: true } })
+  const ui = await mount('rank $\\le r$, with $N_k=N_e$ and `$x$`; costs $5 and $6.')
+  expect(await ui.find({ type: 'Markdown', text: 'rank ≤ r, with Nₖ = Nₑ and `$x$`; costs $5 and $6.' })).toBeDefined()
+  await ui.unmount()
+  const plain = await mount('costs $5 and $6, see `$HOME`')
+  expect(await plain.find({ type: 'Markdown' })).toBeUndefined() // the mod draws nothing of its own
+  await plain.unmount()
+})
+
 test('many big equations in one reply stay under the per-message Image budget', async ($, on) => {
   terminal(on, { TERM: 'xterm-ghostty' })
   const eq = '$$\\Sigma(\\omega) = \\frac{1}{N_q}\\sum_{\\mathbf q\\nu m} |g_{mn\\nu}(\\mathbf k,\\mathbf q)|^2 \\left[\\frac{n+1-f}{\\omega-\\varepsilon-\\omega_{\\mathbf q\\nu}+i\\eta}+\\frac{n+f}{\\omega-\\varepsilon+\\omega_{\\mathbf q\\nu}+i\\eta}\\right]$$'
