@@ -7,8 +7,8 @@ A [Claude Code](https://claude.com/claude-code) mod that renders LaTeX display m
 - **Nothing to install.** MathJax 3 is bundled, and the SVG it produces is turned into pixels by a small pure-TypeScript rasterizer and PNG encoder. There's no TeX install, no WebAssembly and no network access.
 - **No more eaten backslashes.** The math is cut out of the reply's raw text before Claude Code's Markdown renderer sees it, so `\,`, `\{`, `\\` and friends reach TeX intact.
 - **Covers what you use:** `$$…$$`, `\[…\]`, bare `equation`, `align`, `gather` and `multline` environments (starred too), AMS packages, `mhchem`, matrices, stretchy braces and arrows, `\boxed`, `\cancel` and `\enclose`.
-- **Numbers every equation.** Each display block gets a label `(X.Y)` at the right edge: X is the index of your prompt, Y counts the display blocks Claude wrote since that prompt, across tool calls. So `(3.2)` is the second equation after your third prompt. A `/btw` answer's equations are numbered apart, `(3.b1)`, so they don't shift the reply's. The numbers are kept per session, so a resumed session shows the same ones.
-- **Cite them, both ways.** Write "why the sign in (3.2)?" and the mod attaches that equation's LaTeX source to your prompt as a hidden note, so Claude sees exactly the one you mean (`(3.2)`, `eq. 3.2` and `equation 3.2` are recognised). Claude is told the scheme and, with each prompt, the next number, so it can cite `(3.2)` back to you.
+- **Numbers every equation.** Each display block gets a label `(X.Y)` beside it: X is the index of your prompt, Y counts the display blocks Claude wrote since that prompt, across tool calls. So `(3.2)` is the second equation after your third prompt. A `/btw` answer's equations are numbered apart, `(3.b1)`, so they don't shift the reply's. The numbers are kept per session, so a resumed session shows the same ones.
+- **Cite them, both ways.** Write "why the sign in (3.2)?" and the mod attaches that equation's LaTeX source to your prompt as a hidden note, so Claude sees exactly the one you mean (`(3.2)`, `eq. 3.2` or a bare `3.2` all work; a decimal that happens to match a drawn equation, like `1.5 eV`, attaches that equation too). Claude is told the scheme and, with each prompt, the next number, so it can cite `(3.2)` back to you.
 - **Works in `/btw`.** A side question's answer is drawn by Claude Code's own panel, which no mod can reach, so the mod answers `/btw question` itself: the same tool-less fork of the conversation, printed as the command's output in the transcript with its math drawn. Bare `/btw` still opens the built-in panel. The panel's history browsing, copy and fork keys are not on the row.
 - **Tells Claude about it.** Once per context window, Claude gets a short note that display math is drawn here and that inline math isn't, so it writes formulas as display blocks instead of in code fences.
 
@@ -85,6 +85,8 @@ Everything the mod hooks, and why (`claude plugin validate .claude-plugin/plugin
 | `$.ui.resolve` | Get the terminal's element constructors (`Box`, `Markdown`, `Image`) |
 
 The math note is about 200 tokens, and the line giving the next number, sent with every prompt, about 25. It's attached to a prompt rather than the system prompt because Claude Code's built-in security plugin bypasses `prompt.compose` and `prompt.context` for user-installed mods.
+
+On an organization account, Claude Code prints `tex-display: its session.append hook was skipped. "cc-plugin-sec-default" runs first and sent the event on past it.` when a session starts. It's harmless here. In our testing the security plugin passes only attachment rows (a settings hook's output, the environment, listings, the date) around user-installed mods. Replies and command output, the rows this mod counts, still reach the hook.
 
 ## Limits
 

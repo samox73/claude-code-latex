@@ -114,14 +114,14 @@ type Held = { key: string; n: Numbers }
 
 // The equations a prompt cites by number, as a note for the model, which has
 // to count to resolve one and has lost the block itself after a compaction:
-// "(3.2)", "eq. 3.2", "Eqs. (3.2)", "equation 3.2", "(3.b1)". Only
-// numbers that were drawn count, so "(1.5)" meaning something else is left
-// alone unless an equation 1.5 exists. '' when the prompt cites none.
-// ponytail: a bare list ("eqs. 3.2 and 3.3") resolves its first number only; parenthesised ones all resolve.
-const CITED = /\((\d+\.b?\d+)\)|\b(?:eqs?\.?|equations?)\s*\(?(\d+\.b?\d+)/gi
+// any "3.2" or "3.b1" standing alone, so "(3.2)", "eq. 3.2" and "what is 3.2?"
+// alike, but no part of "v3.2", "2.1.332" or "3.25". Only numbers that were
+// drawn count, so "1.5 eV" is left alone unless an equation 1.5 exists (then
+// it costs one unneeded note). '' when the prompt cites none.
+const CITED = /(?<![\w.])\d+\.b?\d+(?!\w|\.\d)/g
 
 export function cite(text: string, n: Numbers): string {
-  const ids = new Set([...text.matchAll(CITED)].map(m => m[1] ?? m[2]).filter(id => n.tex?.[id] !== undefined))
+  const ids = new Set([...text.matchAll(CITED)].map(m => m[0]).filter(id => n.tex?.[id] !== undefined))
   if (!ids.size) return ''
   return 'The user cites equations by the numbers this terminal draws beside them. Their LaTeX source:\n' + [...ids].map(id => `(${id}): ${n.tex![id]}`).join('\n')
 }
@@ -205,7 +205,8 @@ function column($: EngineInterface, e: RenderInput<'AssistantMessage' | 'Command
             )
         }
         return (
-          <Box key={`b${i}`} flexDirection="row" justifyContent="space-between" alignItems="center" marginY={1}>
+          // the number sits beside its equation, not at the terminal's right edge: in a wide window that is out of sight
+          <Box key={`b${i}`} flexDirection="row" gap={2} alignItems="center" marginY={1}>
             {body}
             {at ? <Text dimColor>{`(${at[0]}.${at[2] ? 'b' : ''}${at[1] + ++y})`}</Text> : null}
           </Box>

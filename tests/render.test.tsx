@@ -178,9 +178,10 @@ test('equations are numbered X.Y, the model is told the next number, and a cited
   expect(seen[3][1]).toBe('The user cites equations by the numbers this terminal draws beside them. Their LaTeX source:\n(2.3): c\n(2.b1): s')
 })
 
-test('cite: the forms a prompt names an equation by; unknown numbers and bare decimals are left alone', () => {
+test('cite: the forms a prompt names an equation by, bare numbers too; unknown numbers and parts of longer ones are left alone', () => {
   const n = { x: 3, y: 2, at: {}, tex: { '3.1': 'a', '3.2': 'b', '1.5': 'c' } }
   expect(cite('see (3.2), Eq. 3.1, eqs. (3.2) and equation 3.1', n)).toBe('The user cites equations by the numbers this terminal draws beside them. Their LaTeX source:\n(3.2): b\n(3.1): a')
-  expect(cite('a gap of 1.5 eV, version 3.2, and (7.7)', n)).toBe('')
+  expect(cite('what is 3.2? and 3.1.', n)).toBe('The user cites equations by the numbers this terminal draws beside them. Their LaTeX source:\n(3.2): b\n(3.1): a')
+  expect(cite('a gap of 1.55 eV, v3.2, 2.3.1, 3.2.0, 13.2 and (7.7)', n)).toBe('')
   expect(cite('(3.2)', { x: 0, y: 0, at: {} })).toBe('') // a store from before the sources were kept
 })
