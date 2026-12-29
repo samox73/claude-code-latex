@@ -143,15 +143,17 @@ async function numbersOf($: EngineInterface): Promise<Held> {
 }
 
 // What the terminal can show: images where it speaks the kitty graphics protocol
-// (kitty, Ghostty; tmux passes none of it through), Unicode text elsewhere; and
+// (kitty, Ghostty), Unicode text elsewhere. tmux can pass images through, but
+// hides which terminal is outside it, so there the `images` setting must say; and
 // the ink colour, from Claude Code's theme or, for "auto", the terminal's COLORFGBG.
 type Look = { images: boolean; rgb: [number, number, number] }
 
-async function detect($: EngineInterface): Promise<Look> {
+async function detect($: EngineInterface, setting: unknown): Promise<Look> {
   const [term, program, kitty, tmux, fgbg] = await Promise.all([
     $.env.get('TERM'), $.env.get('TERM_PROGRAM'), $.env.get('KITTY_WINDOW_ID'), $.env.get('TMUX'), $.env.get('COLORFGBG'),
   ])
-  const images = !tmux && (term?.includes('kitty') || term === 'xterm-ghostty' || program === 'ghostty' || !!kitty)
+  const detected = !tmux && (term?.includes('kitty') || term === 'xterm-ghostty' || program === 'ghostty' || !!kitty)
+  const images = setting === 'always' || (setting !== 'never' && detected)
   const theme = String((await $.config.list()).find(r => r.key === 'theme')?.value ?? '')
   const background = fgbg?.split(';').at(-1)
   const light = theme === 'auto' ? background === '7' || background === '15' : theme.startsWith('light')
@@ -241,7 +243,7 @@ export const register: Register = (on, options) => {
     if (e.surface !== 'terminal') return next(e)
     const { Box, Text, Button, Image } = $.ui.resolve(e)
     const a = (await read($, trial)) || aspectNow
-    const png = probe(a, (await (look ??= detect($))).rgb)
+    const png = probe(a, (await (look ??= detect($, options.images))).rgb)
     return (
       <Box flexDirection="column">
         <Box width={PROBE_COLUMNS} height={PROBE_ROWS} backgroundColor="#3b6ea5">
@@ -325,7 +327,7 @@ export const register: Register = (on, options) => {
   })
 
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
-    const tree = e.surface === 'terminal' && column($, e, e.props.text, await (look ??= detect($)), cellH, scale, await (numbers ??= numbersOf($)))
+    const tree = e.surface === 'terminal' && column($, e, e.props.text, await (look ??= detect($, options.images)), cellH, scale, await (numbers ??= numbersOf($)))
     if (!tree) return next(e)
     const { Box, Text } = $.ui.resolve(e)
     // the engine's own reply rows carry a blank line above and a "● " gutter
@@ -352,7 +354,7 @@ export const register: Register = (on, options) => {
   })
 
   on('ui.render', { component: 'CommandOutput', props: { command: 'btw' } }, async ($, e, next) => {
-    const tree = e.surface === 'terminal' && !e.props.isErrored && column($, e, e.props.text, await (look ??= detect($)), cellH, scale, await (numbers ??= numbersOf($)))
+    const tree = e.surface === 'terminal' && !e.props.isErrored && column($, e, e.props.text, await (look ??= detect($, options.images)), cellH, scale, await (numbers ??= numbersOf($)))
     if (!tree) return next(e)
     const { Box, Text } = $.ui.resolve(e)
     return (
