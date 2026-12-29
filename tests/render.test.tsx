@@ -106,6 +106,23 @@ for (const [name, env] of PLAIN)
     await ui.unmount()
   })
 
+// tmux sets TERM and TERM_PROGRAM itself, so nothing in the environment tells
+// which terminal is outside it: the `images` setting has the last word.
+const SET: [string, 'always' | 'never', Record<string, string>][] = [
+  ['images: always draws images inside tmux', 'always', { TERM: 'tmux-256color', TERM_PROGRAM: 'tmux', TMUX: '/tmp/tmux-1000/default,1,0' }],
+  ['images: never writes Unicode text even in kitty', 'never', { TERM: 'xterm-kitty' }],
+]
+for (const [name, images, env] of SET)
+  test(name, { options: { images } }, async ($, on) => {
+    terminal(on, env)
+    const props = { text: 'Energy:\n$$E = \\hbar \\omega$$', isFirstOfReply: true }
+    const ui = await $.ui.mount({ plugin: 'tex-display', surface: 'terminal', component: 'AssistantMessage', props })
+    const image = await ui.find({ type: 'Image' })
+    const unicode = await ui.find({ type: 'Text', text: 'E = ℏω' })
+    expect([!!image, !!unicode]).toEqual(images === 'always' ? [true, false] : [false, true])
+    await ui.unmount()
+  })
+
 test('/tex-calibrate: the probe box, and "Blue above/below" raises the trial aspect', async ($, on) => {
   terminal(on, { TERM: 'xterm-kitty' })
   const props = { title: 'Calibrate math', isFocused: true, bodyColumns: 80, placement: 'inline' as const, scroll: { offset: 0, bodyRows: 12 }, view: {} }
