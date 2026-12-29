@@ -29,6 +29,13 @@
       "title": "Math size",
       "description": "Height of one TeX em in terminal rows (1 = one text line; the terminal font itself is about 0.8)",
       "default": 1
+    },
+    "images": {
+      "type": "string",
+      "title": "Math as images",
+      "description": "auto: images in kitty and Ghostty, Unicode text elsewhere and in tmux. always: images everywhere; tmux needs allow-passthrough and focus-events on. never: Unicode text",
+      "options": ["auto", "always", "never"],
+      "default": "auto"
     }
   }
 }

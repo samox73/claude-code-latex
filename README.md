@@ -20,7 +20,7 @@ A [Claude Code](https://claude.com/claude-code) mod that renders LaTeX display m
 ## Requirements
 
 - **Claude Code 2.1.287 or later.** Mods were introduced in this version, and they're early access: if your build has them switched off, nothing loads.
-- **For images, a terminal with the kitty graphics protocol:** [kitty](https://sw.kovidgoyal.net/kitty/) or [Ghostty](https://ghostty.org/). Everywhere else, including inside tmux, display math is written as Unicode text instead (`Σ⁽²⁾(k, τ) = 1/N_q ∑_(q,ν) …`). The terminal is detected from `TERM`, `TERM_PROGRAM`, `KITTY_WINDOW_ID` and `TMUX`.
+- **For images, a terminal with the kitty graphics protocol:** [kitty](https://sw.kovidgoyal.net/kitty/) or [Ghostty](https://ghostty.org/). Everywhere else, and inside tmux unless you [turn images on](#images-in-tmux), display math is written as Unicode text instead (`Σ⁽²⁾(k, τ) = 1/N_q ∑_(q,ν) …`). The terminal is detected from `TERM`, `TERM_PROGRAM`, `KITTY_WINDOW_ID` and `TMUX`.
 
 ## Install
 
@@ -46,16 +46,28 @@ To always load the clone, add it to `~/.claude/settings.json` (or to `settings.j
 
 ## Settings
 
-Both appear in `/config`, or can be set under `pluginConfigs.tex-display.options` in your settings.
+All appear in `/config`, or can be set under `pluginConfigs.tex-display.options` in your settings.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `cellAspect` | `2.15` | Your terminal cell's height ÷ width in pixels. A mod can't measure this. The terminal keeps a picture's proportions, so when the value is off, math is never distorted: it's just drawn slightly smaller than its cells, with a gap beside or below it. Most monospace fonts are 2.0–2.3. Set it with `/tex-calibrate`. |
 | `scale` | `1` | How tall one TeX em is drawn, in terminal rows. The terminal font itself is about 0.8. |
+| `images` | `auto` | `auto` draws images in kitty and Ghostty, and Unicode text elsewhere and in tmux. `always` draws images everywhere. `never` always writes Unicode text. |
 
 **`/tex-calibrate`** opens a pane with a light box drawn for a trial `cellAspect`, on a blue background exactly its size in cells. Press <kbd>v</kbd> while blue shows above or below the box, or <kbd>h</kbd> while it shows at the sides, until no blue is left. Then press <kbd>s</kbd> to save it as your setting. <kbd>Esc</kbd> closes the pane without saving.
 
 The ink is light grey under dark themes and near-black under light ones. Under the `auto` theme, the mod reads the terminal's `COLORFGBG` if it sets one (Konsole and rxvt do, kitty doesn't); otherwise it assumes dark.
+
+### Images in tmux
+
+tmux hides which terminal is outside it, so `auto` writes Unicode text there. If you attach from kitty or Ghostty, set `images` to `always`, and let tmux (3.3 or later) pass images through:
+
+```tmux
+set -g allow-passthrough on
+set -g focus-events on
+```
+
+Then detach, attach again and restart Claude Code. Where the terminal or tmux can't show an image, `always` shows the TeX source.
 
 ## How it works
 
